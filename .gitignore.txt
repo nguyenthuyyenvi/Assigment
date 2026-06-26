@@ -1,0 +1,16 @@
+# Bỏ qua các thư mục sinh ra khi Build code
+Debug/
+Release/
+
+# Bỏ qua các file biên dịch trung gian
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.su
+
+# Bỏ qua các file cấu hình tạm của IDE (tùy chọn)
+.metadata/
