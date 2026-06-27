@@ -55,10 +55,10 @@ const uint8_t LED_CODE[] = {
     0x6F << 1  // 9
 };
 
-uint8_t count = 0;         // Biến lưu giá trị đồng hồ (0 - 99)
-uint8_t isRunning = 0;     // Trạng thái đồng hồ: 0 (Đang dừng), 1 (Đang chạy)
+uint8_t count = 0;
+uint8_t isRunning = 0;
 
-// Các biến lưu mốc thời gian để chạy đa nhiệm (không dùng HAL_Delay)
+
 uint32_t last_tick_count = 0;
 uint32_t last_tick_btn1 = 0;
 uint32_t last_tick_btn2 = 0;
@@ -78,33 +78,31 @@ void LED7SEG_Display(uint8_t value) {
     uint8_t hang_chuc = value / 10;
     uint8_t hang_don_vi = value % 10;
 
-    // --- BẬT SỐ BÊN TRÁI (HÀNG CHỤC) ---
-    // 1. Tắt cả 2 chữ số để chống lem màu
+
     HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9 | GPIO_PIN_10, GPIO_PIN_SET);
 
-    // 2. Xóa dữ liệu cũ trên PD1-PD8 và xuất mã chữ số hàng chục ra Port D
+
     uint32_t odr = GPIOD->ODR;
-    odr &= ~(0x01FE); // Xóa bit từ PD1 đến PD8
+    odr &= ~(0x01FE);
     odr |= LED_CODE[hang_chuc];
     GPIOD->ODR = odr;
 
-    // 3. Kéo chân PD9 xuống LOW để bật số bên trái
-    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9, GPIO_PIN_RESET);
-    HAL_Delay(2); // Giữ sáng 2ms
 
-    // --- BẬT SỐ BÊN PHẢI (HÀNG ĐƠN VỊ) ---
-    // 1. Tắt cả 2 chữ số
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9, GPIO_PIN_RESET);
+    HAL_Delay(2);
+
+
     HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9 | GPIO_PIN_10, GPIO_PIN_SET);
 
-    // 2. Xóa dữ liệu cũ và xuất mã chữ số hàng đơn vị ra Port D
+
     odr = GPIOD->ODR;
     odr &= ~(0x01FE);
     odr |= LED_CODE[hang_don_vi];
     GPIOD->ODR = odr;
 
-    // 3. Kéo chân PD10 xuống LOW để bật số bên phải
+
     HAL_GPIO_WritePin(GPIOD, GPIO_PIN_10, GPIO_PIN_RESET);
-    HAL_Delay(2); // Giữ sáng 2ms
+    HAL_Delay(2);
 }
 /* USER CODE END 0 */
 
@@ -145,64 +143,6 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-// 1. LIÊN TỤC QUÉT LED ĐỂ HIỂN THỊ SỐ
-   LED7SEG_Display(count);
-
-   // =================================================================
-   // 2. KIỂM TRA NÚT NHẤN 1 (PA0) - START / PAUSE / RESUME
-   // =================================================================
-   if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0) == GPIO_PIN_RESET)
-   {
-	   // Chống dội phím (Debounce): Chỉ nhận diện nút bấm mỗi 200ms
-	   if (HAL_GetTick() - last_tick_btn1 > 200)
-	   {
-		   if (count < 99) // Chỉ cho phép chạy/dừng nếu chưa kịch kim 99
-		   {
-			   isRunning = !isRunning; // Đảo trạng thái: Đang chạy <-> Dừng
-			   if (isRunning == 1) {
-				   // Nếu vừa Resume/Start, cập nhật lại mốc thời gian để đếm đủ 1 giây
-				   last_tick_count = HAL_GetTick();
-			   }
-		   }
-		   last_tick_btn1 = HAL_GetTick(); // Lưu lại mốc thời gian vừa bấm nút
-	   }
-   }
-
-   // =================================================================
-   // 3. KIỂM TRA NÚT NHẤN 2 (PA1) - RESET
-   // =================================================================
-   if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET)
-   {
-	   if (HAL_GetTick() - last_tick_btn2 > 200)
-	   {
-		   count = 0;            // Đưa đồng hồ về 00
-		   isRunning = 0;        // Dừng đồng hồ
-		   HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, GPIO_PIN_RESET); // Tắt còi Buzzer
-
-		   last_tick_btn2 = HAL_GetTick();
-	   }
-   }
-
-   // =================================================================
-   // 4. LOGIC ĐẾM THỜI GIAN VÀ KÍCH HOẠT BUZZER
-   // =================================================================
-   if (isRunning == 1)
-   {
-	   // Kiểm tra xem đã trôi qua đủ 1000ms (1 giây) kể từ lần đếm trước chưa
-	   if (HAL_GetTick() - last_tick_count >= 1000)
-	   {
-		   count++; // Tăng thêm 1 giây
-
-		   if (count >= 99)
-		   {
-			   count = 99; // Chốt ở 99
-			   isRunning = 0; // Tự động dừng đếm
-			   HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, GPIO_PIN_SET); // Kêu còi Buzzer
-		   }
-
-		   last_tick_count = HAL_GetTick(); // Ghi nhận lại mốc thời gian cho giây tiếp theo
-	   }
-   }
 
     /* USER CODE BEGIN 3 */
   }
